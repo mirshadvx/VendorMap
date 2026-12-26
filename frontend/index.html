@@ -1,10 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F7F7F2" />
+    <meta
+      name="description"
+      content="VendorMap helps you find nearby street vendors, compare prices and discover fresh local products. Explore the demonstration map of Kozhikode, Kerala."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>VendorMap — Good food. Great finds. Right around you.</title>
+    <script>
+      // Apply the saved theme before first paint. A first visit is always light.
+      ;(function () {
+        try {
+          var saved = localStorage.getItem("vendormap-theme")
+          var theme = saved === "dark" || saved === "light" ? saved : "light"
+          var root = document.documentElement
+          root.dataset.theme = theme
+          root.classList.toggle("dark", theme === "dark")
+          root.style.colorScheme = theme
+        } catch (error) {
+          document.documentElement.dataset.theme = "light"
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

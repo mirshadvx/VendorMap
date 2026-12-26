@@ -15,4 +15,19 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined
+          if (id.includes('leaflet')) return 'map'
+          if (id.includes('/motion/') || id.includes('motion-dom') || id.includes('motion-utils') || id.includes('framer-motion')) return 'motion'
+          if (id.includes('radix-ui') || id.includes('lucide-react')) return 'radix-ui'
+          if (id.includes('react-router') || id.includes('sonner')) return 'app-vendor'
+          if (id.includes('/react/') || id.includes('react-dom') || id.includes('scheduler')) return 'react-vendor'
+          return undefined
+        },
+      },
+    },
+  },
 })

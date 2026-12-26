@@ -1,134 +1,679 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "leaflet/dist/leaflet.css";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/inter";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/* ==================================================================
+   VendorMap design tokens
+   ------------------------------------------------------------------
+   1. Raw palette: one primary scale (leaf) plus flame accent.
+      Change these values to re-skin the whole product.
+   2. Theme surfaces: light is the default. Dark overrides the same
+      semantic variables, so every component adapts automatically.
+   3. Spacing uses the 4px / 8px grid (Tailwind spacing scale).
+   ================================================================== */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  color-scheme: light;
+
+  /* Primary scale: leaf green, with Volt Lime at 400 */
+  --leaf-50: #f7fce9;
+  --leaf-100: #edf9cc;
+  --leaf-200: #dbf3a3;
+  --leaf-300: #cbe86e;
+  --leaf-400: #c6f432;
+  --leaf-500: #a6d91e;
+  --leaf-600: #82b116;
+  --leaf-700: #608811;
+  --leaf-800: #47670f;
+  --leaf-900: #334b12;
+  --leaf-950: #1a2808;
+
+  /* Light theme surfaces and text */
+  --canvas: #f7f7f2;
+  --surface: #fdfdfa;
+  --surface-raised: #fefefb;
+  --surface-muted: #efefe7;
+  --ink: #141611;
+  --ink-soft: #3e4238;
+  --ink-muted: #5f6458;
+  --ink-faint: #6d7166;
+
+  /* Actions and accents */
+  --primary: var(--leaf-800);
+  --primary-hover: var(--leaf-900);
+  --primary-bright: #7d9e25;
+  --primary-foreground: #f7f8f0;
+  --highlight: #b43c0c;
+  --highlight-foreground: #fff8f4;
+  --success: #3d6b16;
+  --warning: #96570a;
+  --danger: #b42318;
+
+  /* Lines and focus */
+  --border: #e2e3d9;
+  --border-strong: #cdd0c1;
+  --input: #cdd0c1;
+  --ring: var(--leaf-700);
+
+  /* Layered, low-opacity shadows */
+  --elevation-soft:
+    0 1px 2px rgb(20 22 17 / 0.04), 0 2px 6px -1px rgb(20 22 17 / 0.05);
+  --elevation-card:
+    0 1px 2px rgb(20 22 17 / 0.04), 0 8px 24px -10px rgb(20 22 17 / 0.12);
+  --elevation-float:
+    0 2px 4px rgb(20 22 17 / 0.05), 0 24px 56px -18px rgb(20 22 17 / 0.22);
+  --elevation-glow: 0 16px 40px -16px rgb(71 103 15 / 0.45);
+
+  /* Ambient hero / CTA light */
+  --glow-primary: rgb(166 217 30 / 0.2);
+  --glow-secondary: rgb(255 107 53 / 0.1);
+  --glow-neutral: rgb(255 255 255 / 0.7);
+  --mesh-line: rgb(20 22 17 / 0.045);
+
+  /* Map */
+  --map-bg: #e8e9e0;
+  --map-overlay: rgb(253 253 250 / 0.88);
+
+  /* Motion + layers */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-slow: 300ms;
+  --z-raised: 10;
+  --z-sticky: 40;
+  --z-nav: 50;
+  --z-overlay: 100;
+  --z-map: 900;
+  --z-toast: 9990;
+  --z-ripple: 10000;
+
+  /* Theme transition origin (set by ThemeToggle) */
+  --theme-x: 50vw;
+  --theme-y: 50vh;
+  --theme-r: 150vmax;
+
+  /* shadcn/ui mapping */
+  --radius: 0.875rem;
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--ink);
+  --secondary: var(--surface-muted);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-muted);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--surface-muted);
+  --accent-foreground: var(--ink);
+  --destructive: var(--danger);
+  --chart-1: var(--primary);
+  --chart-2: var(--highlight);
+  --chart-3: var(--ink-muted);
+  --chart-4: var(--leaf-600);
+  --chart-5: var(--leaf-300);
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--surface-muted);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --canvas: #0a0b09;
+  --surface: #12130f;
+  --surface-raised: #181a15;
+  --surface-muted: #1d1f19;
+  --ink: #f4f4ee;
+  --ink-soft: #c3c5ba;
+  --ink-muted: #a3a69a;
+  --ink-faint: #8e9286;
+
+  --primary: var(--leaf-400);
+  --primary-hover: #d5fa55;
+  --primary-bright: #e3ff8a;
+  --primary-foreground: #0d0f08;
+  --highlight: #ff8f63;
+  --highlight-foreground: #1a0e08;
+  --success: #9ad65a;
+  --warning: #f0b454;
+  --danger: #ff7d73;
+
+  --border: rgb(244 244 238 / 0.1);
+  --border-strong: rgb(244 244 238 / 0.18);
+  --input: rgb(244 244 238 / 0.2);
+  --ring: var(--leaf-400);
+
+  --elevation-soft:
+    0 1px 2px rgb(0 0 0 / 0.3), 0 2px 8px -2px rgb(0 0 0 / 0.35);
+  --elevation-card:
+    0 1px 2px rgb(0 0 0 / 0.35), 0 12px 32px -12px rgb(0 0 0 / 0.55);
+  --elevation-float:
+    0 2px 6px rgb(0 0 0 / 0.4), 0 28px 64px -18px rgb(0 0 0 / 0.7);
+  --elevation-glow: 0 18px 48px -18px rgb(198 244 50 / 0.35);
+
+  --glow-primary: rgb(198 244 50 / 0.12);
+  --glow-secondary: rgb(255 107 53 / 0.09);
+  --glow-neutral: rgb(244 244 238 / 0.04);
+  --mesh-line: rgb(244 244 238 / 0.055);
+
+  --map-bg: #0f100d;
+  --map-overlay: rgb(18 19 15 / 0.9);
 }
 
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: 'Geist Variable', sans-serif;
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-foreground: var(--foreground);
+  --font-sans:
+    "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-heading:
+    "Space Grotesk Variable", "Inter Variable", ui-sans-serif, system-ui,
+    sans-serif;
+
+  /* Type scale helpers */
+  --text-display: 3.75rem;
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.045em;
+
+  /* Colours */
   --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Brand helpers used by custom surfaces */
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-leaf-50: var(--leaf-50);
+  --color-leaf-100: var(--leaf-100);
+  --color-leaf-200: var(--leaf-200);
+  --color-leaf-300: var(--leaf-300);
+  --color-leaf-400: var(--leaf-400);
+  --color-leaf-500: var(--leaf-500);
+  --color-leaf-600: var(--leaf-600);
+  --color-leaf-700: var(--leaf-700);
+  --color-leaf-800: var(--leaf-800);
+  --color-leaf-900: var(--leaf-900);
+  --color-leaf-950: var(--leaf-950);
+
+  /* Elevation */
+  --shadow-soft: var(--elevation-soft);
+  --shadow-card: var(--elevation-card);
+  --shadow-float: var(--elevation-float);
+  --shadow-glow: var(--elevation-glow);
+
+  /* Easing */
+  --ease-smooth: var(--ease-smooth);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-2xl: calc(var(--radius) * 1.75);
   --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-4xl: calc(var(--radius) * 2.7);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
+  html {
+    @apply font-sans antialiased;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+    background-color: var(--canvas);
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
   body {
     @apply bg-background text-foreground;
+    min-width: 320px;
+    overflow-x: clip;
+    font-feature-settings: "cv11", "ss01";
+    line-height: 1.6;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
   }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+
+  img {
+    color: transparent;
+  }
+}
+
+/* ==================================================================
+   Theme toggle: circular reveal
+   Chrome / Edge / Safari use the View Transitions API. Other browsers
+   get a lightweight overlay animation from ThemeToggle.jsx.
+   ================================================================== */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+  animation: vm-theme-reveal 640ms var(--ease-smooth) both;
+}
+
+@keyframes vm-theme-reveal {
+  from {
+    clip-path: circle(0 at var(--theme-x) var(--theme-y));
+  }
+  to {
+    clip-path: circle(var(--theme-r) at var(--theme-x) var(--theme-y));
+  }
+}
+
+.theme-ripple {
+  position: fixed;
+  z-index: var(--z-ripple);
+  width: var(--ripple-size);
+  height: var(--ripple-size);
+  margin-left: calc(var(--ripple-size) / -2);
+  margin-top: calc(var(--ripple-size) / -2);
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: clip-path;
+}
+
+/* ==================================================================
+   Shared visual helpers
+   ================================================================== */
+.vm-mesh {
+  background-color: var(--canvas);
+  background-image:
+    radial-gradient(
+      55% 60% at 8% 0%,
+      var(--glow-primary) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      45% 55% at 95% 8%,
+      var(--glow-secondary) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      60% 50% at 50% 100%,
+      var(--glow-neutral) 0%,
+      transparent 75%
+    );
+}
+
+.vm-cta-glow {
+  background-image:
+    radial-gradient(
+      65% 80% at 50% 115%,
+      var(--glow-primary) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      42% 55% at 4% 0%,
+      var(--glow-secondary) 0%,
+      transparent 72%
+    );
+}
+
+.vm-grid-lines {
+  background-image:
+    linear-gradient(to right, var(--mesh-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--mesh-line) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(75% 70% at 50% 30%, black 20%, transparent 78%);
+}
+
+.vm-dot-grid {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--ink) 13%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+.text-gradient-accent {
+  background-image: linear-gradient(
+    110deg,
+    var(--primary) 0%,
+    var(--primary-bright) 95%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.vm-shimmer {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--surface-muted);
+}
+
+.vm-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--ink) 8%, transparent) 50%,
+    transparent 100%
+  );
+  animation: vm-shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes vm-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.vm-toast {
+  width: 100%;
+  border-radius: 1rem !important;
+  font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif !important;
+  box-shadow: var(--elevation-float) !important;
+}
+
+/* ==================================================================
+   Leaflet map theming
+   ================================================================== */
+.vendor-map {
+  background-color: var(--map-bg);
+  font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Keep OpenStreetMap tiles legible in both themes. Markers, popups,
+   controls and attribution sit outside the tile pane. */
+[data-theme="light"] .vendor-map .leaflet-tile-pane {
+  filter: saturate(0.78) contrast(0.96) brightness(1.02);
+}
+
+[data-theme="dark"] .vendor-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9)
+    saturate(0.7);
+}
+
+.vendor-map .leaflet-control-zoom {
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+  margin: 14px !important;
+  box-shadow: var(--elevation-card);
+}
+
+.vendor-map .leaflet-control-zoom a {
+  background-color: var(--surface) !important;
+  color: var(--ink) !important;
+  border-color: var(--border) !important;
+  width: 44px;
+  height: 44px;
+  line-height: 42px;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.vendor-map .leaflet-control-zoom a:hover,
+.vendor-map .leaflet-control-zoom a:focus-visible {
+  background-color: var(--surface-muted) !important;
+  color: var(--primary) !important;
+}
+
+.vendor-map .leaflet-control-zoom a.leaflet-disabled {
+  color: var(--ink-faint) !important;
+  opacity: 0.55;
+}
+
+.vendor-map .leaflet-control-attribution {
+  background-color: var(--map-overlay) !important;
+  color: var(--ink-muted) !important;
+  font-size: 10px;
+  line-height: 1.5;
+  padding: 3px 8px;
+  border-top-left-radius: 10px;
+  backdrop-filter: blur(8px);
+}
+
+.vendor-map .leaflet-control-attribution a {
+  color: var(--ink) !important;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.vendor-map .leaflet-popup-content-wrapper {
+  background-color: var(--surface-raised);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: 18px;
+  padding: 0;
+  box-shadow: var(--elevation-float);
+}
+
+.vendor-map .leaflet-popup-content {
+  margin: 14px;
+  width: auto !important;
+  min-width: 220px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.vendor-map .leaflet-popup-tip {
+  background-color: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+
+.vendor-map .leaflet-popup-close-button {
+  color: var(--ink-muted) !important;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  font-size: 18px;
+  line-height: 26px;
+  border-radius: 9px;
+}
+
+.vendor-map .leaflet-popup-close-button:hover {
+  background-color: var(--surface-muted);
+  color: var(--ink) !important;
+}
+
+.vendor-map .leaflet-container a {
+  color: inherit;
+}
+
+.vendor-map .leaflet-marker-icon:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+  border-radius: 9999px;
+}
+
+/* Custom vendor marker */
+.vm-marker {
+  background: transparent;
+  border: 0;
+}
+
+.vm-marker__pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  background-color: var(--surface-raised);
+  color: var(--primary);
+  border: 2px solid var(--ink);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--surface-raised) 65%, transparent),
+    0 8px 18px rgb(0 0 0 / 0.28);
+  transition:
+    transform 180ms var(--ease-smooth),
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.vm-marker:hover .vm-marker__pin {
+  transform: scale(1.1);
+}
+
+.vm-marker--selected {
+  z-index: 600 !important;
+}
+
+.vm-marker--selected .vm-marker__pin {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  transform: scale(1.2);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--primary) 26%, transparent),
+    0 12px 24px rgb(0 0 0 / 0.32);
+}
+
+.vm-marker__pin svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* User location marker */
+.vm-user-marker {
+  background: transparent;
+  border: 0;
+}
+
+.vm-user-marker__wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+}
+
+.vm-user-marker__dot {
+  position: relative;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background-color: var(--highlight);
+  border: 3px solid var(--surface-raised);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
+}
+
+.vm-user-marker__pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--highlight) 35%, transparent);
+  animation: vm-pulse 2.2s ease-out infinite;
+}
+
+@keyframes vm-pulse {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* ==================================================================
+   Reduced motion
+   ================================================================== */
+@media (prefers-reduced-motion: reduce) {
   html {
-    @apply font-sans;
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
   }
 }
